@@ -1,0 +1,37 @@
+name: gmail-raw-ingestion-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gmail-raw-postgres
+    environment:
+      POSTGRES_DB: paladin
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "55432:5432"
+    volumes:
+      - gmail_raw_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d paladin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gmail-raw-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gmail-raw-api
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/paladin?sslmode=disable
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  gmail_raw_pgdata:

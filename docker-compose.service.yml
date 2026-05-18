@@ -1,0 +1,32 @@
+# Merge this service into your existing /srv/paladin/docker-compose.yml
+#
+# Recommended subdomain:
+#   ingest.paladin.mx -> gmail-raw-api:8080
+#
+# Important:
+# - Reuses the existing Paladin Postgres container.
+# - Attach this service to the same internal network as Postgres.
+# - Attach this service to the same proxy network used by Nginx Proxy Manager.
+
+services:
+  gmail-raw-api:
+    build:
+      context: ./services/gmail-raw-ingestion-api
+      dockerfile: Dockerfile
+    container_name: paladin-gmail-raw-api
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_PORT: 8080
+      DATABASE_URL: ${DATABASE_URL}
+      INGEST_API_KEY: ${GMAIL_RAW_INGEST_API_KEY}
+      WORKER_API_KEY: ${GMAIL_RAW_WORKER_API_KEY}
+      WORKER_CLAIM_TTL_MINUTES: 30
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+      - proxy
